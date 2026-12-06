@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<meta name="robots" content="noindex, nofollow">
+<title>Entradas</title>
+<style>
+  :root { --pri:#4f46e5; --pri2:#4338ca; --ok:#16a34a; --err:#dc2626; --warn:#d97706; --bg:#f4f4f8; --card:#fff; --txt:#1f2937; --mut:#6b7280; --borde:#e5e7eb; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  .pantalla { max-width:520px; margin:0 auto; padding:16px 16px 40px; }
+
+  /* Encabezados */
+  header.top { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  header.top h1 { font-size:20px; margin:0; }
+  .volver { border:0; background:var(--card); border-radius:10px; padding:10px 14px; font-size:18px; cursor:pointer; box-shadow:0 1px 2px #0001; }
+  .evento { text-align:center; padding:40px 0 10px; }
+  .evento h1 { font-size:26px; margin:0 0 6px; }
+  .evento p { margin:0; color:var(--mut); }
+
+  /* Menú principal */
+  .menu { display:grid; gap:16px; margin-top:28px; }
+  .opcion { display:flex; align-items:center; gap:16px; width:100%; border:0; text-align:left; background:var(--card); border-radius:18px; padding:24px 20px; font-size:19px; font-weight:600; color:var(--txt); cursor:pointer; box-shadow:0 1px 3px #0001; }
+  .opcion .ico { width:60px; height:60px; border-radius:16px; display:grid; place-items:center; font-size:30px; flex-shrink:0; }
+  .opcion small { display:block; font-weight:400; color:var(--mut); font-size:14px; margin-top:3px; }
+  .opcion:active { transform:scale(.98); }
+
+  /* Tarjetas y formularios */
+  .card { background:var(--card); border-radius:16px; padding:18px; box-shadow:0 1px 3px #0001; margin-bottom:14px; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  .opc { font-weight:400; color:var(--mut); }
+  .ayuda { font-size:13px; color:var(--mut); margin:6px 0 0; }
+  input[type=text] { width:100%; font-size:17px; padding:13px 14px; border:1px solid var(--borde); border-radius:10px; outline:none; }
+  input[type=text]:focus { border-color:var(--pri); box-shadow:0 0 0 3px #4f46e522; }
+  .btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; border:0; border-radius:12px; padding:16px; font-size:17px; font-weight:600; cursor:pointer; background:var(--pri); color:#fff; }
+  .btn:active { background:var(--pri2); }
+  .btn:disabled { opacity:.6; }
+  .btn.sec { background:#eef2ff; color:var(--pri2); }
+  .btn.wa { background:#25d366; }
+  .btns { display:grid; gap:10px; margin-top:14px; }
+  #ticket-img { width:100%; border-radius:12px; display:block; border:1px solid var(--borde); }
+
+  /* Historial */
+  .lista { list-style:none; margin:0; padding:0; }
+  .lista li { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--borde); }
+  .lista li:first-child { border-top:0; }
+  .lista .info { flex:1; min-width:0; }
+  .lista .info b { font-family:ui-monospace,monospace; }
+  .lista .info small { display:block; color:var(--mut); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mini { border:0; background:#eef2ff; color:var(--pri2); border-radius:8px; padding:8px 12px; font-weight:600; cursor:pointer; }
+
+  /* Escáner */
+  #lector { width:100%; border-radius:16px; overflow:hidden; background:#111; min-height:300px; }
+  .aviso { background:#fef3c7; color:#92400e; border-radius:12px; padding:12px 14px; font-size:14px; margin-top:12px; }
+  .estado-lector { text-align:center; color:var(--mut); font-size:15px; margin:14px 0 4px; }
+  details.manual { margin-top:10px; background:var(--card); border-radius:14px; padding:4px 16px; }
+  details.manual summary { cursor:pointer; color:var(--pri2); font-weight:600; padding:12px 0; }
+  .manual-form { display:flex; gap:8px; padding-bottom:12px; }
+  .manual-form input { text-transform:uppercase; font-family:ui-monospace,monospace; letter-spacing:1px; }
+  .manual-form .btn { width:auto; padding:0 20px; }
+
+  /* Resultado a pantalla completa */
+  #resultado { position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#fff; padding:24px; cursor:pointer; }
+  #resultado.ok { background:var(--ok); } #resultado.err { background:var(--err); } #resultado.warn { background:var(--warn); }
+  #r-ico { font-size:120px; line-height:1; font-weight:800; }
+  #r-tit { font-size:36px; font-weight:800; margin:14px 0 8px; }
+  #r-det { font-size:20px; opacity:.95; max-width:420px; white-space:pre-line; }
+  .r-cont { margin-top:34px; font-size:15px; opacity:.85; border:2px solid #fff8; border-radius:99px; padding:10px 22px; }
+
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111827; color:#fff; padding:12px 18px; border-radius:12px; font-size:15px; z-index:60; max-width:90vw; box-shadow:0 4px 16px #0003; }
+  .centro { text-align:center; padding-top:80px; }
+  .centro .grande { font-size:64px; }
+</style>
+</head>
+<body>
+
+<!-- ============ SIN ACCESO ============ -->
+<section id="p-sin-clave" class="pantalla" hidden>
+  <div class="centro">
+    <div class="grande">🔒</div>
+    <h2>Acceso restringido</h2>
+    <p id="msg-sin-clave">Abre esta página desde el enlace que te compartió el organizador.</p>
+  </div>
+</section>
+
+<!-- ============ INICIO ============ -->
+<section id="p-inicio" class="pantalla" hidden>
+  <div class="evento">
+    <h1 id="nombre-evento">Verbena 2026</h1>
+    <p>¿Qué quieres hacer?</p>
+  </div>
+  <div class="menu">
+    <button class="opcion" onclick="irGenerar()">
+      <span class="ico" style="background:#eef2ff">🎟️</span>
+      <span>Generar entrada<small>Crear un QR y enviarlo por WhatsApp</small></span>
+    </button>
+    <button class="opcion" onclick="irEscanear()">
+      <span class="ico" style="background:#dcfce7">📷</span>
+      <span>Escanear QR<small>Validar entradas en la puerta</small></span>
+    </button>
+  </div>
+</section>
+
+<!-- ============ GENERAR ============ -->
+<section id="p-generar" class="pantalla" hidden>
+  <header class="top">
+    <button class="volver" onclick="irInicio()" aria-label="Volver">←</button>
+    <h1>Generar entrada</h1>
+  </header>
+
+  <div id="gen-form" class="card">
+    <label for="referencia">Referencia del comprador <span class="opc">(opcional)</span></label>
+    <input type="text" id="referencia" maxlength="80" placeholder="Ej: Ana Pérez · 987 654 321" autocomplete="off">
+    <p class="ayuda">Solo queda en el Google Sheet, no aparece en la entrada. Sirve para ubicar una entrada si hay un reclamo.</p>
+    <div class="btns"><button id="btn-generar" class="btn" onclick="generar()">🎟️ Generar entrada</button></div>
+  </div>
+
+  <div id="gen-resultado" class="card" hidden>
+    <img id="ticket-img" alt="Entrada con código QR">
+    <div class="btns">
+      <button class="btn wa" onclick="compartir(entradaActual)">Enviar por WhatsApp</button>
+      <button class="btn sec" onclick="descargar(entradaActual)">Descargar imagen</button>
+      <button class="btn sec" onclick="nuevaEntrada()">+ Generar otra</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Últimas generadas en este celular</label>
+    <ul id="historial" class="lista"></ul>
+    <p id="historial-vacio" class="ayuda">Aún no generaste entradas desde este celular.</p>
+  </div>
+</section>
+
+<!-- ============ ESCANEAR ============ -->
+<section id="p-escanear" class="pantalla" hidden>
+  <header class="top">
+    <button class="volver" onclick="irInicio()" aria-label="Volver">←</button>
+    <h1>Escanear QR</h1>
+  </header>
+  <div id="lector"></div>
+  <p class="estado-lector" id="estado-lector">Apunta la cámara al código QR</p>
+  <div id="lector-error" class="aviso" hidden>No se pudo abrir la cámara. Da permiso de cámara al navegador y vuelve a entrar.</div>
+  <details class="manual">
+    <summary>¿El QR no se lee? Escribe el código</summary>
+    <div class="manual-form">
+      <input type="text" id="codigo-manual" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off">
+      <button class="btn" onclick="validarManual()">Validar</button>
+    </div>
+  </details>
+</section>
+
+<!-- ============ RESULTADO ============ -->
+<div id="resultado" hidden onclick="cerrarResultado()">
+  <div id="r-ico"></div>
+  <div id="r-tit"></div>
+  <div id="r-det"></div>
+  <div class="r-cont">Toca para continuar</div>
+</div>
+<div id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+/* =====================================================================
+ *  CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
+ * ===================================================================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwEn2sDEHT0jMnacjJdHXbS06KLrEqnDyV8Jq-xIQ4MaVR1conda20NLEoznNd8dn3c/exec';
+
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const guardar = (k, v) => localStorage.setItem('ent_' + k, JSON.stringify(v));
+const leer = (k, def) => { try { const v = localStorage.getItem('ent_' + k); return v === null ? def : JSON.parse(v); } catch { return def; } };
+const fmtCodigo = c => String(c).slice(0, 4) + '-' + String(c).slice(4, 8);
+
+function toast(msg, ms = 3500) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.hidden = true, ms);
+}
+
+/* ---------- Clave de acceso: viene en el enlace como #k=... ---------- */
+const m = location.hash.match(/k=([A-Za-z0-9]+)/);
+if (m) guardar('k', m[1]);
+const CLAVE = leer('k', null);
+let evento = leer('evento', 'Entradas');
+
+/* ---------- Llamada al Apps Script ---------- */
+async function api(accion, datos = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    // Se envía como texto plano para evitar problemas de CORS con Apps Script
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion, k: CLAVE, ...datos }), signal: ctrl.signal });
+    const j = await r.json();
+    if (j.error === 'NO_AUTORIZADO') sinAcceso('Este enlace ya no es válido. Pide el enlace actualizado al organizador.');
+    return j;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ---------- Navegación ---------- */
+function mostrar(id) {
+  document.querySelectorAll('.pantalla').forEach(p => p.hidden = p.id !== id);
+  if (id !== 'p-escanear') detenerCamara();
+  window.scrollTo(0, 0);
+}
+function sinAcceso(msg) {
+  if (msg) $('#msg-sin-clave').textContent = msg;
+  mostrar('p-sin-clave');
+}
+function irInicio()   { mostrar('p-inicio'); }
+function irGenerar()  { mostrar('p-generar'); pintarHistorial(); }
+function irEscanear() { mostrar('p-escanear'); iniciarCamara(); }
+
+async function iniciar() {
+  if (API_URL.startsWith('PEGA_AQUI')) return sinAcceso('Falta configurar API_URL en index.html.');
+  if (!CLAVE) return sinAcceso();
+  $('#nombre-evento').textContent = evento;
+  mostrar('p-inicio');
+  try {
+    const r = await api('config');
+    if (r.ok) { evento = r.evento; guardar('evento', evento); $('#nombre-evento').textContent = evento; document.title = 'Entradas · ' + evento; }
+  } catch { toast('Sin conexión a internet'); }
+}
+
+
+/* =====================================================================
+ *  GENERAR ENTRADA
+ * ===================================================================== */
+let entradaActual = null;
+
+async function generar() {
+  const btn = $('#btn-generar');
+  btn.disabled = true; btn.textContent = 'Generando…';
+  try {
+    const referencia = $('#referencia').value.trim();
+    const r = await api('generar', { referencia });
+    if (!r.ok) throw new Error(r.error);
+
+    entradaActual = { qr: r.qr, codigo: r.codigo, referencia, fecha: Date.now() };
+    guardar('historial', [entradaActual, ...leer('historial', [])].slice(0, 30));
+
+    $('#ticket-img').src = dibujarTicket(entradaActual).toDataURL('image/png');
+    $('#gen-form').hidden = true;
+    $('#gen-resultado').hidden = false;
+    $('#referencia').value = '';
+    pintarHistorial();
+  } catch {
+    toast('No se pudo generar. Revisa tu internet e inténtalo otra vez.', 5000);
+  } finally {
+    btn.disabled = false; btn.textContent = '🎟️ Generar entrada';
+  }
+}
+
+function nuevaEntrada() {
+  $('#gen-form').hidden = false;
+  $('#gen-resultado').hidden = true;
+  $('#referencia').focus();
+}
+
+/** Dibuja la imagen de la entrada: encabezado, QR y código. */
+function dibujarTicket(e) {
+  const W = 900, H = 1180;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+
+  // Encabezado con el nombre del evento
+  g.fillStyle = '#4f46e5'; g.fillRect(0, 0, W, 210);
+  g.fillStyle = '#ffffff'; g.textAlign = 'center';
+  g.font = '600 26px system-ui, sans-serif';
+  g.fillText('ENTRADA · 1 INGRESO', W / 2, 60);
+  g.font = 'bold 50px system-ui, sans-serif';
+  const lineas = partirTexto(g, evento, W - 100).slice(0, 2);
+  lineas.forEach((l, i) => g.fillText(l, W / 2, (lineas.length === 1 ? 140 : 118) + i * 58));
+
+  // Código QR (en píxeles enteros para que los bordes queden nítidos)
+  const qr = qrcode(0, 'M');
+  qr.addData(e.qr, 'Alphanumeric');
+  qr.make();
+  const n = qr.getModuleCount();
+  const celda = Math.floor(640 / (n + 8));
+  const total = celda * (n + 8);
+  const x0 = Math.floor((W - total) / 2), y0 = 250;
+  g.fillStyle = '#000000';
+  for (let r = 0; r < n; r++)
+    for (let k = 0; k < n; k++)
+      if (qr.isDark(r, k)) g.fillRect(x0 + (k + 4) * celda, y0 + (r + 4) * celda, celda, celda);
+
+  // Código para escribir a mano
+  const y = y0 + total + 70;
+  g.fillStyle = '#6b7280'; g.font = '28px system-ui, sans-serif';
+  g.fillText('Código', W / 2, y);
+  g.fillStyle = '#111827'; g.font = 'bold 60px ui-monospace, Menlo, Consolas, monospace';
+  g.fillText(fmtCodigo(e.codigo), W / 2, y + 66);
+
+  g.fillStyle = '#6b7280'; g.font = '26px system-ui, sans-serif';
+  g.fillText('Válido para un solo ingreso. No compartas este QR.', W / 2, H - 50);
+  return c;
+}
+
+function partirTexto(g, texto, max) {
+  const lineas = []; let l = '';
+  String(texto).split(' ').forEach(p => {
+    const t = l ? l + ' ' + p : p;
+    if (g.measureText(t).width > max && l) { lineas.push(l); l = p; } else l = t;
+  });
+  if (l) lineas.push(l);
+  return lineas;
+}
+
+/** Abre el menú de compartir del celular (WhatsApp) con la imagen. */
+async function compartir(e) {
+  const canvas = dibujarTicket(e);
+  const nombre = 'entrada-' + fmtCodigo(e.codigo) + '.png';
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+  const file = new File([blob], nombre, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], text: 'Tu entrada para ' + evento + ' · Código ' + fmtCodigo(e.codigo) + '. Muéstrala en la puerta.' });
+      return;
+    } catch (err) { if (err.name === 'AbortError') return; }
+  }
+  descargar(e);
+  toast('Imagen descargada. Adjúntala en el chat de WhatsApp.');
+}
+
+function descargar(e) {
+  const a = document.createElement('a');
+  a.href = dibujarTicket(e).toDataURL('image/png');
+  a.download = 'entrada-' + fmtCodigo(e.codigo) + '.png';
+  a.click();
+}
+
+function pintarHistorial() {
+  const hist = leer('historial', []);
+  const ul = $('#historial'); ul.innerHTML = '';
+  $('#historial-vacio').hidden = hist.length > 0;
+  hist.forEach(e => {
+    const li = document.createElement('li');
+    const info = document.createElement('div'); info.className = 'info';
+    const b = document.createElement('b'); b.textContent = fmtCodigo(e.codigo);
+    const s = document.createElement('small');
+    s.textContent = new Date(e.fecha).toLocaleString('es', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (e.referencia ? ' · ' + e.referencia : '');
+    info.append(b, s);
+    const btn = document.createElement('button'); btn.className = 'mini'; btn.textContent = 'Reenviar';
+    btn.onclick = () => compartir(e);
+    li.append(info, btn);
+    ul.appendChild(li);
+  });
+}
+
+
+/* =====================================================================
+ *  ESCANEAR QR
+ * ===================================================================== */
+let lector = null, procesando = false, ultimo = { texto: '', t: 0 }, timerResultado = null, wakeLock = null;
+
+async function iniciarCamara() {
+  $('#lector-error').hidden = true;
+  if (!lector) lector = new Html5Qrcode('lector');
+  if (lector.isScanning) return;
+  try {
+    await lector.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } },
+      alLeer, () => {}
+    );
+  } catch { $('#lector-error').hidden = false; }
+  // Mantiene la pantalla encendida mientras se escanea
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+}
+
+async function detenerCamara() {
+  try { if (lector && lector.isScanning) await lector.stop(); } catch {}
+  try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch {}
+}
+
+async function alLeer(texto) {
+  if (procesando) return;
+  if (texto === ultimo.texto && Date.now() - ultimo.t < 5000) return;  // evita leer el mismo QR en bucle
+  ultimo = { texto, t: Date.now() };
+  await validar({ qr: texto });
+}
+
+async function validarManual() {
+  const codigo = $('#codigo-manual').value.toUpperCase().replace(/[^0-9A-F]/g, '');
+  if (codigo.length !== 8) return toast('El código tiene 8 caracteres, por ejemplo 3FA9-0C1B.');
+  const r = await validar({ codigo });
+  if (r && r.resultado === 'VALIDO') $('#codigo-manual').value = '';
+}
+
+async function validar(datos) {
+  if (procesando) return;
+  procesando = true;
+  try { if (lector && lector.isScanning) lector.pause(true); } catch {}
+  $('#estado-lector').textContent = 'Validando…';
+  let r;
+  try {
+    r = await api('validar', datos);
+    if (!r.ok) r = { resultado: 'ERROR', mensaje: 'Error del servidor. Intenta de nuevo.' };
+  } catch {
+    r = { resultado: 'ERROR', mensaje: 'Sin conexión a internet. Revisa la red e intenta de nuevo.' };
+  }
+  mostrarResultado(r);
+  return r;
+}
+
+const VISTAS = {
+  VALIDO:    { cls: 'ok',   ico: '✓', tit: 'PUEDE INGRESAR' },
+  USADO:     { cls: 'err',  ico: '✕', tit: 'YA FUE USADA' },
+  ANULADO:   { cls: 'err',  ico: '✕', tit: 'ENTRADA ANULADA' },
+  NO_EXISTE: { cls: 'err',  ico: '✕', tit: 'NO REGISTRADA' },
+  INVALIDO:  { cls: 'err',  ico: '✕', tit: 'QR NO VÁLIDO' },
+  ERROR:     { cls: 'warn', ico: '!', tit: 'NO SE PUDO VALIDAR' }
+};
+
+function mostrarResultado(r) {
+  const v = VISTAS[r.resultado] || VISTAS.ERROR;
+  const el = $('#resultado');
+  el.className = v.cls;
+  $('#r-ico').textContent = v.ico;
+  $('#r-tit').textContent = v.tit;
+  const lineas = [];
+  if (r.codigo) lineas.push('Código ' + fmtCodigo(r.codigo));
+  if (r.resultado !== 'VALIDO' && r.mensaje) lineas.push(r.mensaje);
+  $('#r-det').textContent = lineas.join('\n');
+  el.hidden = false;
+
+  sonar(v.cls === 'ok');
+  if (navigator.vibrate) navigator.vibrate(v.cls === 'ok' ? 120 : [200, 100, 200]);
+  clearTimeout(timerResultado);
+  timerResultado = setTimeout(cerrarResultado, v.cls === 'ok' ? 2000 : 4500);
+}
+
+function cerrarResultado() {
+  clearTimeout(timerResultado);
+  $('#resultado').hidden = true;
+  $('#estado-lector').textContent = 'Apunta la cámara al código QR';
+  procesando = false;
+  try { if (lector && !$('#p-escanear').hidden) lector.resume(); } catch {}
+}
+
+let audioCtx = null;
+function sonar(ok) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const tonos = ok ? [[880, 0, .15]] : [[220, 0, .18], [220, .25, .18]];
+    tonos.forEach(([f, ini, dur]) => {
+      const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+      o.frequency.value = f; o.type = ok ? 'sine' : 'square'; gn.gain.value = .15;
+      o.connect(gn); gn.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime + ini); o.stop(audioCtx.currentTime + ini + dur);
+    });
+  } catch {}
+}
+
+// Si el celular se bloquea y vuelve, reactiva la cámara
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !$('#p-escanear').hidden) iniciarCamara();
+});
+
+iniciar();
+</script>
+</body>
+</html>
