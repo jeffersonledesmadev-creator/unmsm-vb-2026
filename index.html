@@ -73,6 +73,20 @@
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111827; color:#fff; padding:12px 18px; border-radius:12px; font-size:15px; z-index:60; max-width:90vw; box-shadow:0 4px 16px #0003; }
   .centro { text-align:center; padding-top:80px; }
   .centro .grande { font-size:64px; }
+
+   /* Buscar y anular */
+  .buscador { display:flex; gap:8px; }
+  .buscador .btn { width:auto; padding:0 20px; }
+  #resultados-busqueda { margin:0; padding:0; }
+  .res { list-style:none; background:var(--card); border-radius:14px; padding:14px 16px; margin-bottom:10px; box-shadow:0 1px 3px #0001; }
+  .res-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .res-top b { font-family:ui-monospace,monospace; font-size:18px; }
+  .res p { margin:6px 0 0; color:var(--mut); font-size:14px; }
+  .estado { font-size:12px; font-weight:700; padding:4px 10px; border-radius:99px; text-transform:uppercase; }
+  .estado.vendido { background:#dbeafe; color:#1e40af; }
+  .estado.usado   { background:#dcfce7; color:#166534; }
+  .estado.anulado { background:#fee2e2; color:#991b1b; }
+  .btn-anular { margin-top:12px; width:100%; border:1px solid #fecaca; background:#fff; color:var(--err); border-radius:10px; padding:11px; font-weight:600; font-size:15px; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -100,6 +114,10 @@
     <button class="opcion" onclick="irEscanear()">
       <span class="ico" style="background:#dcfce7">📷</span>
       <span>Escanear QR<small>Validar entradas en la puerta</small></span>
+    </button>
+    <button class="opcion" onclick="irBuscar()">
+      <span class="ico" style="background:#fee2e2">🔍</span>
+      <span>Buscar entrada<small>Ver su estado o anularla</small></span>
     </button>
   </div>
 </section>
@@ -150,6 +168,23 @@
       <button class="btn" onclick="validarManual()">Validar</button>
     </div>
   </details>
+</section>
+
+<!-- ============ BUSCAR Y ANULAR ============ -->
+<section id="p-buscar" class="pantalla" hidden>
+  <header class="top">
+    <button class="volver" onclick="irInicio()" aria-label="Volver">←</button>
+    <h1>Buscar entrada</h1>
+  </header>
+  <div class="card">
+    <label for="texto-buscar">Código o referencia</label>
+    <div class="buscador">
+      <input type="text" id="texto-buscar" placeholder="Ej: 15E0-8DF2 o Ana" autocomplete="off" onkeydown="if (event.key === 'Enter') buscar()">
+      <button id="btn-buscar" class="btn" onclick="buscar()">Buscar</button>
+    </div>
+    <p class="ayuda" id="busqueda-info">Busca por el código de la entrada o por el nombre que pusiste en la referencia.</p>
+  </div>
+  <ul id="resultados-busqueda"></ul>
 </section>
 
 <!-- ============ RESULTADO ============ -->
@@ -457,6 +492,71 @@ function sonar(ok) {
       o.start(audioCtx.currentTime + ini); o.stop(audioCtx.currentTime + ini + dur);
     });
   } catch {}
+}
+
+/* =====================================================================
+ *  BUSCAR Y ANULAR
+ * ===================================================================== */
+function irBuscar() { mostrar('p-buscar'); $('#texto-buscar').focus(); }
+
+async function buscar() {
+  const texto = $('#texto-buscar').value.trim();
+  if (texto.length < 2) return toast('Escribe al menos 2 caracteres.');
+  const btn = $('#btn-buscar');
+  btn.disabled = true;
+  $('#busqueda-info').textContent = 'Buscando…';
+  $('#resultados-busqueda').innerHTML = '';
+  try {
+    const r = await api('buscar', { texto });
+    if (!r.ok) throw new Error(r.error);
+    pintarResultados(r.resultados);
+  } catch {
+    $('#busqueda-info').textContent = 'No se pudo buscar. Revisa tu internet.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function pintarResultados(lista) {
+  $('#busqueda-info').textContent = lista.length
+    ? lista.length + (lista.length === 20 ? ' resultados (se muestran los 20 más recientes)' : ' resultado(s)')
+    : 'No se encontraron entradas.';
+  const ul = $('#resultados-busqueda');
+  ul.innerHTML = '';
+  lista.forEach(e => {
+    const li = document.createElement('li'); li.className = 'res';
+
+    const top = document.createElement('div'); top.className = 'res-top';
+    const cod = document.createElement('b'); cod.textContent = fmtCodigo(e.codigo);
+    const est = document.createElement('span'); est.className = 'estado ' + e.estado; est.textContent = e.estado;
+    top.append(cod, est);
+
+    const det = document.createElement('p');
+    det.textContent = (e.referencia || 'Sin referencia') + ' · Generada ' + e.fecha + (e.estado === 'usado' ? ' · Ingresó ' + e.hora : '');
+    li.append(top, det);
+
+    if (e.estado === 'vendido') {
+      const btn = document.createElement('button'); btn.className = 'btn-anular'; btn.textContent = 'Anular entrada';
+      btn.onclick = () => anular(e, btn);
+      li.appendChild(btn);
+    }
+    ul.appendChild(li);
+  });
+}
+
+async function anular(e, btn) {
+  const quien = e.referencia ? ' (' + e.referencia + ')' : '';
+  if (!confirm('¿Anular la entrada ' + fmtCodigo(e.codigo) + quien + '?\n\nSu QR dejará de permitir el ingreso.')) return;
+  btn.disabled = true; btn.textContent = 'Anulando…';
+  try {
+    const r = await api('anular', { codigo: e.codigo });
+    if (!r.ok) throw new Error(r.error);
+    toast(r.mensaje, 4000);
+    buscar();   // refresca la lista con el nuevo estado
+  } catch {
+    toast('No se pudo anular. Revisa tu internet.');
+    btn.disabled = false; btn.textContent = 'Anular entrada';
+  }
 }
 
 // Si el celular se bloquea y vuelve, reactiva la cámara
